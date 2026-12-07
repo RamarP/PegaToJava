@@ -1,1 +1,51 @@
-# Case management application
+# CSV case import
+
+Spring Boot reads `~/Documents/Test.csv` at startup and every five minutes. React displays the saved PostgreSQL cases and can trigger an import manually. The CSV needs headers `FirstName,LastName,DOB` and UTF-8 encoding (a BOM is supported). Rows are processed individually; valid rows are committed even if another row fails. After all rows succeed, the file moves to `~/Documents/Done` with a unique suffix so previous imports are preserved. Files with errors remain in place for correction and retry.
+
+## Setup
+
+1. Start your local PostgreSQL server. pgAdmin is the management client, not the database server. In pgAdmin create a database named `case_import` and ensure your PostgreSQL user can create tables in its public schema.
+2. Install Java 17+, Maven 3.6.3+, and Node.js 20+. Set `DB_USER` and `DB_PASSWORD` to your PostgreSQL credentials; optionally set `DB_URL` if your server or database differs from `jdbc:postgresql://localhost:5432/case_import`.
+3. Run `cd backend && mvn spring-boot:run`.
+4. In another terminal run `cd frontend && npm install && npm run dev`, then open the URL Vite prints (normally http://localhost:5173).
+
+Example (replace the credentials with your own):
+
+```sh
+export DB_USER=postgres
+export DB_PASSWORD='your-password'
+cd backend
+mvn spring-boot:run
+```
+
+Optional environment variables: `CSV_PATH` changes the monitored file path (its sibling `Done` folder receives completed files), `CSV_POLL_MS` changes the scan interval, and `CSV_DATE_FORMAT` changes the Java date pattern. The default `MM/dd/uuuu` interprets `10/01/1990` as October 1, 1990. Set `CSV_DATE_FORMAT=dd/MM/uuuu` before starting the backend if it means 10 January instead. Dates are stored as SQL dates and displayed in ISO format.
+
+## Duplicate rule
+
+For this example, a normalized (trimmed, Unicode-normalized, case-insensitive) first name, last name, and date of birth identify a unique case. A PostgreSQL unique constraint enforces this across repeated imports and concurrent requests. Matching rows update an existing NEW case while retaining its UUID and creation time. Approved and unapproved cases are final and cannot be changed; matching CSV rows are reported as errors. Each new case receives a separate UUID. This is a provisional rule: different people can share a name and birth date, and spelling changes can create another case. Replace it with a stable source reference if one becomes available. The internal numeric ID is also database-generated.
+
+The scheduled job logs invalid records; the manual import displays row errors in the UI. Replacing a file while it is being read can expose incomplete data: write a temporary file and rename it to `Test.csv` when complete. The app uses session-based login and stores password hashes. It is a local prototype; production deployment requires HTTPS, account recovery, password changes, rate limiting, and appropriate access controls.
+
+If you ran an earlier version and already have a `cases` table, stop the backend and run [backend/sql/add-case-uuid.sql](backend/sql/add-case-uuid.sql) in pgAdmin against `case_import` before restarting. This assigns a UUID to each existing case. New installations do not need this migration.
+
+## Login and users
+
+Set `APP_ADMIN_USER` and `APP_ADMIN_PASSWORD` on the first backend startup to create an administrator. Existing accounts are not changed by these variables. The administrator can create individual user accounts in the app; all users currently have access to all cases and imports. Passwords are stored as BCrypt hashes. There is currently no password reset or change screen.
+
+Existing databases created before case status was added need the one-time [status migration](backend/sql/add-case-status.sql) before the updated backend starts. CSV cases default to `NEW` and newly created API cases default to `Open-Draft`; reimporting a matching case preserves its status.
+
+## Case event API
+
+Apply [the event migration](backend/sql/add-event-fields.sql) to an existing database. Set `EVENT_API_KEY` to a long random secret before starting the backend; when absent the endpoint rejects requests. Send `POST /api/events/cases` with `X-API-Key` and JSON containing top-level `assigned_username` and `client.client_id`, `client.first_name`, and `client.last_name`. The username must exist. The entire event is stored in `event_payload`; its `case_metadata.status` is retained as data but does not override the application's approval status. A repeat client ID updates an open (`NEW` or `Open-Draft`) case while preserving its UUID and creation time. Repeat events for approved or unapproved cases return HTTP 409 and leave the case unchanged. CSV cases and event cases use separate matching rules. Date of birth is optional for event cases. Use HTTPS and securely exchange the API key before allowing network access. Assigned users cannot be deleted until their cases are reassigned.
+
+## French translations
+
+French interface wording is configured in [frontend/src/locales/fr-CA.json](frontend/src/locales/fr-CA.json). Each entry maps the exact English text used by the application to its French equivalent. Update a value to change the displayed French wording; keep the English key unchanged. Text with no entry falls back to English. Vite reloads edits during development; rebuild and redeploy the frontend to use changes in a production build. User-entered data and untranslated server messages are not automatically translated.
+
+## Case history
+
+Run [the case audit migration](backend/sql/add-case-audit.sql) for each database before using the history feature. Case creation, changes to case data, approval, and reassignment are recorded in the same database transaction as the case change. API events are attributed to the system integration, scheduled CSV imports to the CSV system, and interactive actions to the signed-in username. The case details page shows the latest 200 entries. History begins when the migration is installed; earlier actions cannot be reconstructed. The audit records use the same database and are not a tamper-proof or independently retained compliance log.
+
+API cases in `Open-Draft` move to `Pending Review` after five minutes without a recorded case change. The SLA job checks every 30 seconds by default (`app.sla.poll-ms`) while the backend is running, so execution can be later than five minutes if the server is unavailable or busy. Case creation, assignment changes, status changes and changed event data count as activity; opening a case or resending an identical event does not. The audit records the transition as performed by System. `Pending Review` cases remain editable and can be approved, unapproved, updated by an event, or transferred. CSV-created cases are not included.
+
+For Pending Review cases, the review assignment supports Approve or Reject. Rejection requires one or more free-text return reasons; comments are optional for either decision. Reasons, comments, reviewer and review time are stored in `case_review` (install `backend/sql/add-case-review.sql` before starting this version). The decision changes the case to APPROVED or REJECTED and finalizes it; the case audit separately records the status transition and actor. Existing UNAPPROVED cases remain finalized.

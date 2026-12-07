@@ -1,0 +1,76 @@
+package com.example.cases;
+
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.*;
+import java.io.IOException;
+import java.util.*;
+
+@RestController
+@RequestMapping("/api")
+public class CaseController {
+    private final CaseRepository repository;
+    private final ImportService importer;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    public CaseController(CaseRepository repository, ImportService importer, org.springframework.jdbc.core.JdbcTemplate jdbc) { this.repository=repository; this.importer=importer; this.jdbc=jdbc; }
+    @GetMapping("/cases") public Page<CaseRecord> cases(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size) {
+        if (page < 0 || size < 1 || size > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size (maximum 100)");
+        return repository.findByClientIdIsNull(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+    }
+    @GetMapping("/worklist") public Page<CaseRecord> worklist(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size, org.springframework.security.core.Authentication auth) {
+        if (page < 0 || size < 1 || size > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size (maximum 100)");
+        return repository.findByAssignedUsername(auth.getName(), PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+    }
+    @GetMapping("/team-worklist") public Page<CaseRecord> teamWorklist(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size, org.springframework.security.core.Authentication auth) {
+        if (page < 0 || size < 1 || size > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size (maximum 100)");
+        return repository.findTeamCases(auth.getName(), PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+    }
+    @GetMapping("/cases/{id}") public ResponseEntity<CaseRecord> caseDetails(@PathVariable Long id) {
+        return ResponseEntity.of(repository.findById(id));
+    }
+    @GetMapping("/cases/{id}/history") public ResponseEntity<?> history(@PathVariable Long id) {
+        if (!repository.existsById(id)) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(jdbc.queryForList("select performed_by, performed_at, description from case_audit where case_id = ? order by performed_at desc, id desc limit 200", id));
+    }
+    record StatusUpdate(String status) {}
+    @org.springframework.transaction.annotation.Transactional
+    @PatchMapping("/cases/{id}/status") public ResponseEntity<?> updateStatus(@PathVariable Long id, @RequestBody StatusUpdate update, org.springframework.security.core.Authentication auth) {
+        if (!Set.of("APPROVED", "UNAPPROVED").contains(update.status() == null ? "" : update.status()))
+            return ResponseEntity.badRequest().body(Map.of("error", "Status must be APPROVED or UNAPPROVED."));
+        jdbc.queryForObject("select set_config('app.audit_actor', ?, true)", String.class, auth.getName());
+        if (repository.updateStatus(id, update.status()) == 0) {
+            if (!repository.existsById(id)) return ResponseEntity.notFound().build();
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "This case is already finalized and cannot be changed."));
+        }
+        return ResponseEntity.of(repository.findById(id));
+    }
+    record ReviewDecision(String decision, List<String> returnReasons, String comments) {}
+    @GetMapping("/cases/{id}/review") public ResponseEntity<?> getReview(@PathVariable Long id) throws IOException {
+        if (!repository.existsById(id)) return ResponseEntity.notFound().build();
+        var rows = jdbc.queryForList("select decision, return_reasons::text as reasons, comments, reviewed_by, reviewed_at from case_review where case_id = ?", id);
+        if (rows.isEmpty()) return ResponseEntity.noContent().build();
+        var row = rows.get(0);
+        return ResponseEntity.ok(Map.of("decision", row.get("decision"), "returnReasons", new com.fasterxml.jackson.databind.ObjectMapper().readValue((String)row.get("reasons"), List.class), "comments", row.get("comments"), "reviewedBy", row.get("reviewed_by"), "reviewedAt", row.get("reviewed_at")));
+    }
+    @org.springframework.transaction.annotation.Transactional
+    @PostMapping("/cases/{id}/review") public ResponseEntity<?> submitReview(@PathVariable Long id, @RequestBody ReviewDecision input, org.springframework.security.core.Authentication auth) throws IOException {
+        if (!Set.of("APPROVED", "REJECTED").contains(input.decision() == null ? "" : input.decision())) return ResponseEntity.badRequest().body(Map.of("error", "Choose approve or reject."));
+        var reasons = input.returnReasons() == null ? List.<String>of() : input.returnReasons();
+        if (reasons.size() > 20 || reasons.stream().anyMatch(r -> r == null || r.isBlank() || r.length() > 500)) return ResponseEntity.badRequest().body(Map.of("error", "Enter up to 20 non-empty return reasons (500 characters each)."));
+        if (input.decision().equals("REJECTED") && reasons.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "At least one return reason is required when rejecting."));
+        if (input.decision().equals("APPROVED") && !reasons.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "Return reasons apply only to rejection."));
+        String comments = input.comments() == null ? "" : input.comments().trim();
+        if (comments.length() > 5000) return ResponseEntity.badRequest().body(Map.of("error", "Comments cannot exceed 5000 characters."));
+        jdbc.queryForObject("select set_config('app.audit_actor', ?, true)", String.class, auth.getName());
+        int updated = jdbc.update("update cases set status = ? where id = ? and status = 'Pending Review'", input.decision(), id);
+        if (updated == 0) return repository.existsById(id) ? ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "The case is no longer pending review.")) : ResponseEntity.notFound().build();
+        jdbc.update("insert into case_review(case_id, decision, return_reasons, comments, reviewed_by) values (?, ?, cast(? as jsonb), ?, ?)", id, input.decision(), new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(reasons.stream().map(String::trim).toList()), comments, auth.getName());
+        return ResponseEntity.of(repository.findById(id));
+    }
+    @PostMapping("/imports") public ImportService.Result importCsv(org.springframework.security.core.Authentication auth) throws IOException { return importer.importFile(auth.getName()); }
+    @ExceptionHandler(IOException.class) public ResponseEntity<Map<String,String>> ioError(IOException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Could not read CSV: " + e.getMessage()));
+    }
+}
