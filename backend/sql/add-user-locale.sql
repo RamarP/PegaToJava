@@ -1,0 +1,1 @@
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS locale varchar(10) NOT NULL DEFAULT 'en-CA';
