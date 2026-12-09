@@ -17,7 +17,7 @@ public class AuthController {
     public AuthController(JdbcTemplate jdbc, PasswordEncoder encoder) { this.jdbc=jdbc; this.encoder=encoder; }
     @GetMapping("/csrf") public Map<String,String> csrf(CsrfToken token) { return Map.of("token",token.getToken(), "headerName",token.getHeaderName()); }
     @GetMapping("/me") public Map<String,Object> me(Authentication auth) {
-        return Map.of("username",auth.getName(), "admin",auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")), "locale", jdbc.queryForObject("select locale from app_users where username = ?", String.class, auth.getName()));
+        return Map.of("username",auth.getName(), "admin",auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")), "locale", jdbc.queryForObject("select locale from app_users where username = ?", String.class, auth.getName()), "role", jdbc.queryForObject("select role from app_users where username = ?", String.class, auth.getName()));
     }
     record NewUser(String username, String password, String role, String locale, List<String> assistants, String representativeType, List<String> coverage) {}
     @org.springframework.transaction.annotation.Transactional
@@ -25,7 +25,7 @@ public class AuthController {
         if (user.username()==null || !user.username().matches("[A-Za-z0-9._-]{3,100}") || user.password()==null || user.password().length()<12 || user.password().length()>72)
             return ResponseEntity.badRequest().body(Map.of("error", "Username must be 3–100 letters, numbers, dots, underscores or hyphens; password must be 12–72 characters."));
         String role = user.role() == null ? "USER" : user.role();
-        if (!Set.of("USER", "ADMIN", "REGIONAL_DIRECTOR", "MUTUAL_FUND_REPRESENTATIVE", "ADMIN_ASSISTANT").contains(role))
+        if (!Set.of("USER", "ADMIN", "REGIONAL_DIRECTOR", "MUTUAL_FUND_REPRESENTATIVE", "ADMIN_ASSISTANT", "COMPLIANCE_OFFICER", "COMPLIANCE_OFFICER_MANAGER").contains(role))
             return ResponseEntity.badRequest().body(Map.of("error", "Choose a valid role."));
         String locale = user.locale() == null ? "en-CA" : user.locale();
         if (!Set.of("en-CA", "fr-CA").contains(locale)) return ResponseEntity.badRequest().body(Map.of("error", "Invalid locale."));
@@ -50,7 +50,7 @@ public class AuthController {
     record UserUpdate(String role, String password, String locale, String managerUsername, List<String> assistants, String representativeType, List<String> coverage) {}
     @org.springframework.transaction.annotation.Transactional
     @PutMapping("/users/{username}") public ResponseEntity<?> updateUser(@PathVariable String username, @RequestBody UserUpdate update, Authentication auth) {
-        if (!Set.of("ADMIN", "USER", "REGIONAL_DIRECTOR", "MUTUAL_FUND_REPRESENTATIVE", "ADMIN_ASSISTANT").contains(update.role() == null ? "" : update.role()))
+        if (!Set.of("ADMIN", "USER", "REGIONAL_DIRECTOR", "MUTUAL_FUND_REPRESENTATIVE", "ADMIN_ASSISTANT", "COMPLIANCE_OFFICER", "COMPLIANCE_OFFICER_MANAGER").contains(update.role() == null ? "" : update.role()))
             return ResponseEntity.badRequest().body(Map.of("error", "Choose a valid role."));
         if (username.equals(auth.getName()) && !update.role().equals("ADMIN"))
             return ResponseEntity.badRequest().body(Map.of("error", "You cannot remove your own administrator access."));

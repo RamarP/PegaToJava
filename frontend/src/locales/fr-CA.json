@@ -152,5 +152,11 @@
   "Add one or more regions.": "Ajoutez une ou plusieurs régions.",
   "Add one or more transits.": "Ajoutez un ou plusieurs transits.",
   "Add region": "Ajouter une région",
-  "Add transit": "Ajouter un transit"
+  "Add transit": "Ajouter un transit",
+  "Compliance Officer": "Agent de conformité",
+  "Compliance Officer Manager": "Gestionnaire des agents de conformité",
+  "Get Next Work": "Obtenir le prochain dossier",
+  "Get Next Work will be available later.": "La fonction Obtenir le prochain dossier sera disponible plus tard.",
+  "Pool of Cases": "Bassin de dossiers",
+  "The case pool will be available later.": "Le bassin de dossiers sera disponible plus tard."
 }
