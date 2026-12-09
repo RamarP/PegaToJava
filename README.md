@@ -49,3 +49,29 @@ Run [the case audit migration](backend/sql/add-case-audit.sql) for each database
 API cases in `Open-Draft` move to `Pending Review` after five minutes without a recorded case change. The SLA job checks every 30 seconds by default (`app.sla.poll-ms`) while the backend is running, so execution can be later than five minutes if the server is unavailable or busy. Case creation, assignment changes, status changes and changed event data count as activity; opening a case or resending an identical event does not. The audit records the transition as performed by System. `Pending Review` cases remain editable and can be approved, unapproved, updated by an event, or transferred. CSV-created cases are not included.
 
 For Pending Review cases, the review assignment supports Approve or Reject. Rejection requires one or more free-text return reasons; comments are optional for either decision. Reasons, comments, reviewer and review time are stored in `case_review` (install `backend/sql/add-case-review.sql` before starting this version). The decision changes the case to APPROVED or REJECTED and finalizes it; the case audit separately records the status transition and actor. Existing UNAPPROVED cases remain finalized.
+
+## Daily case export
+
+Set `CASE_EXPORT_DIRECTORY` to a folder accessible to the downstream system to enable daily exports. At 00:05 the backend writes `cases-YYYY-MM-DD.csv` for CBC cases created on the previous calendar day. KYC cases are excluded. The default time zone is `America/Toronto`; use `CASE_EXPORT_ZONE` and the six-field Spring cron expression `CASE_EXPORT_CRON` to change these settings. The backend must be running at the scheduled time.
+
+The UTF-8 file contains `CaseUUID,CaseNumber,FirstName,LastName,DOB,ClientID,AssignedUsername,Status,CreatedAt`, with UTC timestamps and current values at export time. An empty day produces a header-only file. Restrict access to the folder because it contains personal information. The filesystem must support hard links; downstream should read only `.csv` files. Existing files are not overwritten. Multiple instances should share the folder, and moving a file before a repeat run can cause a duplicate.
+
+Missed or failed exports are not automatically retried or backfilled; check the backend logs and arrange recovery.
+
+## Case creation email
+
+To enable notifications, first run [the email outbox migration](backend/sql/add-case-email-outbox.sql) against the case database, then configure the backend environment and restart it:
+
+```sh
+export CASE_EMAIL_ENABLED=true
+export CASE_EMAIL_TO=recipient@example.com
+export CASE_EMAIL_FROM=sender@example.com
+export SMTP_HOST=smtp.example.com
+export SMTP_PORT=587
+export SMTP_USERNAME=your-smtp-username
+export SMTP_PASSWORD=your-smtp-password
+```
+
+Use the SMTP provider's actual settings and credentials. `SMTP_AUTH` and `SMTP_STARTTLS` default to `true`. Set `CASE_EMAIL_POLL_MS` to change the default 30-second retry interval. Email delivery is disabled by default. After the migration is installed, new CBC and KYC cases are queued; existing cases and updates are not. Each email contains the case number, without names or other personal details. The queue is processed only while the backend is running, one message per polling interval. Failed sends remain queued and retry; an outage after SMTP accepts a message but before its status is saved can cause a duplicate. Installing the migration while email is disabled still queues new cases for delivery when enabled. Protect SMTP credentials and the mail transport.
+
+Mutual Fund Representatives require an RD or BCO classification when created or edited. RD representatives have one or more regions; BCO representatives have one or more transits. Existing representatives can be assigned these details in user administration. Run [the representative coverage migration](backend/sql/add-representative-coverage.sql) on each database before starting this version.

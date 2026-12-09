@@ -143,5 +143,14 @@
   "Add comments": "Ajouter des commentaires",
   "Reviewed by": "Examiné par",
   "Unable to load review details.": "Impossible de charger les détails de l’examen.",
-  "Unable to submit review.": "Impossible de soumettre l’examen."
+  "Unable to submit review.": "Impossible de soumettre l’examen.",
+  "Representative type": "Type de représentant",
+  "Region": "Région",
+  "Regions": "Régions",
+  "Transit": "Transit",
+  "Transits": "Transits",
+  "Add one or more regions.": "Ajoutez une ou plusieurs régions.",
+  "Add one or more transits.": "Ajoutez un ou plusieurs transits.",
+  "Add region": "Ajouter une région",
+  "Add transit": "Ajouter un transit"
 }

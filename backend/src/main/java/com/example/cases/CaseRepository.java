@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 public interface CaseRepository extends JpaRepository<CaseRecord, Long> {
+    java.util.List<CaseRecord> findByCbcNumberIsNotNullAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAscIdAsc(Instant start, Instant end);
     org.springframework.data.domain.Page<CaseRecord> findByClientIdIsNull(org.springframework.data.domain.Pageable pageable);
     org.springframework.data.domain.Page<CaseRecord> findByAssignedUsername(String assignedUsername, org.springframework.data.domain.Pageable pageable);
     @Query(value="SELECT c.* FROM cases c JOIN app_users u ON u.username = c.assigned_username JOIN app_users m ON m.username = :manager WHERE (u.manager_username = :manager OR (m.role = 'MUTUAL_FUND_REPRESENTATIVE' AND EXISTS (SELECT 1 FROM representative_assistants ra WHERE ra.representative_username = :manager AND ra.assistant_username = u.username))) AND (m.role <> 'MUTUAL_FUND_REPRESENTATIVE' OR c.client_id IS NOT NULL)", countQuery="SELECT count(*) FROM cases c JOIN app_users u ON u.username = c.assigned_username JOIN app_users m ON m.username = :manager WHERE (u.manager_username = :manager OR (m.role = 'MUTUAL_FUND_REPRESENTATIVE' AND EXISTS (SELECT 1 FROM representative_assistants ra WHERE ra.representative_username = :manager AND ra.assistant_username = u.username))) AND (m.role <> 'MUTUAL_FUND_REPRESENTATIVE' OR c.client_id IS NOT NULL)", nativeQuery=true)
