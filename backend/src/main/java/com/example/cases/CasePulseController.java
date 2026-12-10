@@ -21,7 +21,7 @@ public class CasePulseController {
     @PostMapping @Transactional public ResponseEntity<?> add(@PathVariable long caseId, @RequestBody NoteInput input, Authentication auth) {
         String note = input.note() == null ? "" : input.note().trim();
         if (note.isEmpty() || note.length() > 5000) return ResponseEntity.badRequest().body(Map.of("error", "Enter a note of 1–5000 characters."));
-        var statuses = jdbc.query("select status from cases where id = ? for update", (rs, row) -> rs.getString(1), caseId);
+        var statuses = jdbc.query("select status from cases where id = ? and assigned_username = ? for update", (rs, row) -> rs.getString(1), caseId, auth.getName());
         if (statuses.isEmpty()) return ResponseEntity.notFound().build();
         if (Set.of("APPROVED", "UNAPPROVED", "REJECTED", "Resolved-Completed").contains(statuses.get(0)))
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Notes cannot be added to a finalized case."));

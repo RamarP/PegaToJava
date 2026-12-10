@@ -31,7 +31,7 @@ public class CaseAttachmentController {
     }
     @PostMapping @Transactional
     public ResponseEntity<?> upload(@PathVariable long caseId, @RequestParam("file") MultipartFile file, Authentication auth) throws IOException {
-        var statuses = jdbc.query("select status from cases where id = ? for update", (rs, n) -> rs.getString(1), caseId);
+        var statuses = jdbc.query("select status from cases where id = ? and assigned_username = ? for update", (rs, n) -> rs.getString(1), caseId, auth.getName());
         if (statuses.isEmpty()) return ResponseEntity.notFound().build();
         if (Set.of("APPROVED", "UNAPPROVED", "REJECTED", "Resolved-Completed").contains(statuses.get(0)))
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Attachments cannot be added to a finalized case."));

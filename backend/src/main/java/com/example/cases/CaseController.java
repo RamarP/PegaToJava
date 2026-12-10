@@ -35,13 +35,26 @@ public class CaseController {
         return repository.findComplianceWorkbasket(PageRequest.of(page, size));
     }
     @PostMapping("/compliance-workbasket/next")
-    public ResponseEntity<CaseRecord> nextComplianceWork(org.springframework.security.core.Authentication auth, jakarta.servlet.http.HttpSession session) {
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseEntity<CaseRecord> nextComplianceWork(org.springframework.security.core.Authentication auth) {
         if (auth.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_COMPLIANCE_OFFICER")))
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN);
-        var ids = jdbc.queryForList("select id from cases where workbasket = 'Compliance Approval' and status = 'Pending-Deficiency' and client_id is not null order by created_at, id limit 1", Long.class);
-        if (ids.isEmpty()) { session.removeAttribute("complianceNextCase"); return ResponseEntity.noContent().build(); }
-        session.setAttribute("complianceNextCase", ids.get(0));
-        return ResponseEntity.of(repository.findById(ids.get(0)));
+        jdbc.queryForObject("select set_config('app.audit_actor', ?, true)", String.class, auth.getName());
+        var ids = jdbc.queryForList("""
+            with candidate as (select id from cases where workbasket = 'Compliance Approval'
+              and status = 'Pending-Deficiency' and client_id is not null order by created_at, id for update skip locked limit 1)
+            update cases c set assigned_username = ?, workbasket = null from candidate
+            where c.id = candidate.id returning c.id
+            """, Long.class, auth.getName());
+        return ids.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.of(repository.findById(ids.get(0)));
+    }
+    @PostMapping("/kyc-cases/{id}/assign-to-me")
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseEntity<?> assignKycToMe(@PathVariable Long id, org.springframework.security.core.Authentication auth) {
+        jdbc.queryForObject("select set_config('app.audit_actor', ?, true)", String.class, auth.getName());
+        int changed = jdbc.update("update cases set assigned_username = ? where id = ? and client_id is null and cbc_number is null and assigned_username is null and workbasket is null and status = 'NEW'", auth.getName(), id);
+        if (changed == 0) return repository.existsById(id) ? ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "This KYC case is no longer available for assignment.")) : ResponseEntity.notFound().build();
+        return ResponseEntity.of(repository.findById(id));
     }
     @GetMapping("/cases/{id}") public ResponseEntity<CaseRecord> caseDetails(@PathVariable Long id) {
         return ResponseEntity.of(repository.findById(id));
@@ -56,7 +69,7 @@ public class CaseController {
         if (!Set.of("APPROVED", "UNAPPROVED").contains(update.status() == null ? "" : update.status()))
             return ResponseEntity.badRequest().body(Map.of("error", "Status must be APPROVED or UNAPPROVED."));
         jdbc.queryForObject("select set_config('app.audit_actor', ?, true)", String.class, auth.getName());
-        if (repository.updateStatus(id, update.status()) == 0) {
+        if (repository.updateStatus(id, update.status(), auth.getName()) == 0) {
             if (!repository.existsById(id)) return ResponseEntity.notFound().build();
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "This case is already finalized and cannot be changed."));
         }
@@ -81,8 +94,8 @@ public class CaseController {
         if (comments.length() > 5000) return ResponseEntity.badRequest().body(Map.of("error", "Comments cannot exceed 5000 characters."));
         jdbc.queryForObject("select set_config('app.audit_actor', ?, true)", String.class, auth.getName());
         int updated = input.decision().equals("APPROVED")
-            ? jdbc.update("update cases set status = case when client_id is null then 'APPROVED' else 'Pending-Deficiency' end, assigned_username = case when client_id is null then assigned_username else null end, workbasket = case when client_id is null then null else 'Compliance Approval' end where id = ? and status = 'Pending Review'", id)
-            : jdbc.update("update cases set status = case when client_id is null then 'REJECTED' else 'Open-Need Info' end, assigned_username = case when client_id is null then assigned_username else original_assigned_username end, workbasket = null where id = ? and status = 'Pending Review' and (client_id is null or exists (select 1 from app_users u where u.username = original_assigned_username))", id);
+            ? jdbc.update("update cases set status = case when client_id is null then 'APPROVED' else 'Pending-Deficiency' end, assigned_username = case when client_id is null then assigned_username else null end, workbasket = case when client_id is null then null else 'Compliance Approval' end where id = ? and status = 'Pending Review' and assigned_username = ?", id, auth.getName())
+            : jdbc.update("update cases set status = case when client_id is null then 'REJECTED' else 'Open-Need Info' end, assigned_username = case when client_id is null then assigned_username else original_assigned_username end, workbasket = null where id = ? and status = 'Pending Review' and (client_id is null or exists (select 1 from app_users u where u.username = original_assigned_username)) and assigned_username = ?", id, auth.getName());
         if (updated == 0) return repository.existsById(id) ? ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "The case is no longer pending review or its original assignee is unavailable.")) : ResponseEntity.notFound().build();
         jdbc.update("insert into case_review(case_id, decision, return_reasons, comments, reviewed_by) values (?, ?, cast(? as jsonb), ?, ?)", id, input.decision(), new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(reasons.stream().map(String::trim).toList()), comments, auth.getName());
         return ResponseEntity.of(repository.findById(id));
@@ -98,7 +111,7 @@ public class CaseController {
         String comments = input.comments() == null ? "" : input.comments().trim();
         if (comments.length() > 5000) return ResponseEntity.badRequest().body(Map.of("error", "Comments cannot exceed 5000 characters."));
         jdbc.queryForObject("select set_config('app.audit_actor', ?, true)", String.class, auth.getName());
-        int changed = jdbc.update("update cases set status = 'Resolved-Completed', assigned_username = null, workbasket = null where id = ? and client_id is not null and status = 'Pending-Deficiency' and workbasket = 'Compliance Approval'", id);
+        int changed = jdbc.update("update cases set status = 'Resolved-Completed', assigned_username = null, workbasket = null where id = ? and client_id is not null and status = 'Pending-Deficiency' and assigned_username = ?", id, auth.getName());
         if (changed == 0) return repository.existsById(id) ? ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "This case is no longer awaiting compliance review.")) : ResponseEntity.notFound().build();
         jdbc.update("insert into compliance_decision(case_id, decision, comments, decided_by) values (?, ?, ?, ?)", id, input.decision(), comments, auth.getName());
         return ResponseEntity.of(repository.findById(id));

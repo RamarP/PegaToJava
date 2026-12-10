@@ -21,13 +21,11 @@ public class ComplianceWorkAccess implements WebMvcConfigurer {
                 if (!match.matches()) return true;
                 long id;
                 try { id = Long.parseLong(match.group(1)); } catch (NumberFormatException e) { response.sendError(400); return false; }
-                boolean inPool = Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from cases where id = ? and workbasket = 'Compliance Approval')", Boolean.class, id));
-                if (!inPool) return true;
                 var auth = SecurityContextHolder.getContext().getAuthentication();
-                var session = request.getSession(false);
-                boolean officer = auth != null && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_COMPLIANCE_OFFICER"));
-                if (officer && session != null && Long.valueOf(id).equals(session.getAttribute("complianceNextCase"))) return true;
-                response.sendError(403, "Use Get Next Work to act on a case in the Compliance Approval workbasket.");
+                if (auth == null || !auth.isAuthenticated()) { response.sendError(401); return false; }
+                boolean assigned = Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from cases where id = ? and assigned_username = ?)", Boolean.class, id, auth.getName()));
+                if (assigned) return true;
+                response.sendError(403, "Only the assigned user can change this case.");
                 return false;
             }
         }).addPathPatterns("/api/cases/**");

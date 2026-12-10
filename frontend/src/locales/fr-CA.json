@@ -188,5 +188,10 @@
   "Cases in the Compliance Approval workbasket.": "Dossiers dans la corbeille Approbation de conformité.",
   "Unable to load case pool.": "Impossible de charger le bassin de dossiers.",
   "No cases in the Compliance Approval workbasket.": "Aucun dossier dans la corbeille Approbation de conformité.",
-  "This case is read-only when opened from the pool.": "Ce dossier est en lecture seule lorsqu’il est ouvert depuis le bassin."
+  "This case is read-only when opened from the pool.": "Ce dossier est en lecture seule lorsqu’il est ouvert depuis le bassin.",
+  "This case is read-only because it is not assigned to you.": "Ce dossier est en lecture seule, car il ne vous est pas attribué.",
+  "Assign to me": "Me l’attribuer",
+  "Case assigned to you.": "Le dossier vous a été attribué.",
+  "Unable to assign case.": "Impossible d’attribuer le dossier.",
+  "This KYC case is no longer available for assignment.": "Ce dossier KYC ne peut plus être attribué."
 }
