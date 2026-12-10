@@ -27,6 +27,13 @@ public class CaseController {
         if (page < 0 || size < 1 || size > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size (maximum 100)");
         return repository.findTeamCases(auth.getName(), PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
     }
+    @PostMapping("/compliance-workbasket/next")
+    public ResponseEntity<CaseRecord> nextComplianceWork(org.springframework.security.core.Authentication auth) {
+        if (auth.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_COMPLIANCE_OFFICER")))
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN);
+        var ids = jdbc.queryForList("select id from cases where workbasket = 'Compliance Approval' and status = 'Pending-Deficiency' and client_id is not null order by created_at, id limit 1", Long.class);
+        return ids.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.of(repository.findById(ids.get(0)));
+    }
     @GetMapping("/cases/{id}") public ResponseEntity<CaseRecord> caseDetails(@PathVariable Long id) {
         return ResponseEntity.of(repository.findById(id));
     }
@@ -64,10 +71,33 @@ public class CaseController {
         String comments = input.comments() == null ? "" : input.comments().trim();
         if (comments.length() > 5000) return ResponseEntity.badRequest().body(Map.of("error", "Comments cannot exceed 5000 characters."));
         jdbc.queryForObject("select set_config('app.audit_actor', ?, true)", String.class, auth.getName());
-        int updated = jdbc.update("update cases set status = ? where id = ? and status = 'Pending Review'", input.decision(), id);
+        int updated = input.decision().equals("APPROVED")
+            ? jdbc.update("update cases set status = case when client_id is null then 'APPROVED' else 'Pending-Deficiency' end, assigned_username = case when client_id is null then assigned_username else null end, workbasket = case when client_id is null then null else 'Compliance Approval' end where id = ? and status = 'Pending Review'", id)
+            : jdbc.update("update cases set status = 'REJECTED' where id = ? and status = 'Pending Review'", id);
         if (updated == 0) return repository.existsById(id) ? ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "The case is no longer pending review.")) : ResponseEntity.notFound().build();
         jdbc.update("insert into case_review(case_id, decision, return_reasons, comments, reviewed_by) values (?, ?, cast(? as jsonb), ?, ?)", id, input.decision(), new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(reasons.stream().map(String::trim).toList()), comments, auth.getName());
         return ResponseEntity.of(repository.findById(id));
+    }
+    record ComplianceDecision(String decision, String comments) {}
+    @PostMapping("/cases/{id}/compliance-decision")
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseEntity<?> complianceDecision(@PathVariable Long id, @RequestBody ComplianceDecision input, org.springframework.security.core.Authentication auth) {
+        if (auth.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_COMPLIANCE_OFFICER")))
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (!Set.of("APPROVED", "REJECTED").contains(input.decision() == null ? "" : input.decision()))
+            return ResponseEntity.badRequest().body(Map.of("error", "Choose approve or reject."));
+        String comments = input.comments() == null ? "" : input.comments().trim();
+        if (comments.length() > 5000) return ResponseEntity.badRequest().body(Map.of("error", "Comments cannot exceed 5000 characters."));
+        jdbc.queryForObject("select set_config('app.audit_actor', ?, true)", String.class, auth.getName());
+        int changed = jdbc.update("update cases set status = 'Resolved-Completed', assigned_username = null, workbasket = null where id = ? and client_id is not null and status = 'Pending-Deficiency' and workbasket = 'Compliance Approval'", id);
+        if (changed == 0) return repository.existsById(id) ? ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "This case is no longer awaiting compliance review.")) : ResponseEntity.notFound().build();
+        jdbc.update("insert into compliance_decision(case_id, decision, comments, decided_by) values (?, ?, ?, ?)", id, input.decision(), comments, auth.getName());
+        return ResponseEntity.of(repository.findById(id));
+    }
+    @GetMapping("/cases/{id}/compliance-decision")
+    public ResponseEntity<?> getComplianceDecision(@PathVariable Long id) {
+        var rows = jdbc.queryForList("select decision, comments, decided_by, decided_at from compliance_decision where case_id = ?", id);
+        return rows.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(rows.get(0));
     }
     @PostMapping("/imports") public ImportService.Result importCsv(org.springframework.security.core.Authentication auth) throws IOException { return importer.importFile(auth.getName()); }
     @ExceptionHandler(IOException.class) public ResponseEntity<Map<String,String>> ioError(IOException e) {

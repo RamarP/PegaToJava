@@ -15,6 +15,7 @@ public class CaseRecord {
     @Column(nullable=false) private String lastName;
     @Column private LocalDate dob;
     @Column(name="assigned_username", length=100) private String assignedUsername;
+    @Column(name="workbasket", length=100) private String workbasket;
     @Column(name="client_id", length=100) private String clientId;
     @Column(name="cbc_number") private Long cbcNumber;
     @Column(nullable=false) private Instant createdAt;
@@ -29,6 +30,7 @@ public class CaseRecord {
     public String getLastName(){return lastName;}
     public LocalDate getDob(){return dob;}
     public String getAssignedUsername(){return assignedUsername;}
+    public String getWorkbasket(){return workbasket;}
     public String getCaseNumber(){ return cbcNumber == null ? "KYC-" + id : "CBC-" + cbcNumber; }
     public String getClientId(){return clientId;}
     public String getStatus(){return status;}

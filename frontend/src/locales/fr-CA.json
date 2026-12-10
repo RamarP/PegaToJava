@@ -158,5 +158,15 @@
   "Get Next Work": "Obtenir le prochain dossier",
   "Get Next Work will be available later.": "La fonction Obtenir le prochain dossier sera disponible plus tard.",
   "Pool of Cases": "Bassin de dossiers",
-  "The case pool will be available later.": "Le bassin de dossiers sera disponible plus tard."
+  "The case pool will be available later.": "Le bassin de dossiers sera disponible plus tard.",
+  "Pending-Deficiency": "En attente de lacunes",
+  "Compliance Approval": "Approbation de conformité",
+  "Awaiting compliance review.": "En attente de l’examen de conformité.",
+  "No cases are available in Compliance Approval.": "Aucun dossier n’est disponible dans Approbation de conformité.",
+  "Unable to get next work.": "Impossible d’obtenir le prochain dossier.",
+  "Compliance decision": "Décision de conformité",
+  "Compliance approval decision": "Décision d’approbation de conformité",
+  "Resolved-Completed": "Résolu - terminé",
+  "Unable to load compliance decision.": "Impossible de charger la décision de conformité.",
+  "Unable to submit compliance decision.": "Impossible de soumettre la décision de conformité."
 }
