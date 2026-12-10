@@ -21,18 +21,27 @@ public class CaseController {
     }
     @GetMapping("/worklist") public Page<CaseRecord> worklist(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size, org.springframework.security.core.Authentication auth) {
         if (page < 0 || size < 1 || size > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size (maximum 100)");
-        return repository.findByAssignedUsername(auth.getName(), PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+        return repository.findByAssignedUsernameAndClientIdIsNotNull(auth.getName(), PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
     }
     @GetMapping("/team-worklist") public Page<CaseRecord> teamWorklist(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size, org.springframework.security.core.Authentication auth) {
         if (page < 0 || size < 1 || size > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size (maximum 100)");
         return repository.findTeamCases(auth.getName(), PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
     }
+    @GetMapping("/compliance-workbasket")
+    public Page<CaseRecord> complianceWorkbasket(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size, org.springframework.security.core.Authentication auth) {
+        if (auth.getAuthorities().stream().noneMatch(a -> Set.of("ROLE_ADMIN", "ROLE_REGIONAL_DIRECTOR", "ROLE_COMPLIANCE_OFFICER_MANAGER").contains(a.getAuthority())))
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (page < 0 || size < 1 || size > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size (maximum 100)");
+        return repository.findComplianceWorkbasket(PageRequest.of(page, size));
+    }
     @PostMapping("/compliance-workbasket/next")
-    public ResponseEntity<CaseRecord> nextComplianceWork(org.springframework.security.core.Authentication auth) {
+    public ResponseEntity<CaseRecord> nextComplianceWork(org.springframework.security.core.Authentication auth, jakarta.servlet.http.HttpSession session) {
         if (auth.getAuthorities().stream().noneMatch(a -> a.getAuthority().equals("ROLE_COMPLIANCE_OFFICER")))
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN);
         var ids = jdbc.queryForList("select id from cases where workbasket = 'Compliance Approval' and status = 'Pending-Deficiency' and client_id is not null order by created_at, id limit 1", Long.class);
-        return ids.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.of(repository.findById(ids.get(0)));
+        if (ids.isEmpty()) { session.removeAttribute("complianceNextCase"); return ResponseEntity.noContent().build(); }
+        session.setAttribute("complianceNextCase", ids.get(0));
+        return ResponseEntity.of(repository.findById(ids.get(0)));
     }
     @GetMapping("/cases/{id}") public ResponseEntity<CaseRecord> caseDetails(@PathVariable Long id) {
         return ResponseEntity.of(repository.findById(id));
@@ -73,8 +82,8 @@ public class CaseController {
         jdbc.queryForObject("select set_config('app.audit_actor', ?, true)", String.class, auth.getName());
         int updated = input.decision().equals("APPROVED")
             ? jdbc.update("update cases set status = case when client_id is null then 'APPROVED' else 'Pending-Deficiency' end, assigned_username = case when client_id is null then assigned_username else null end, workbasket = case when client_id is null then null else 'Compliance Approval' end where id = ? and status = 'Pending Review'", id)
-            : jdbc.update("update cases set status = 'REJECTED' where id = ? and status = 'Pending Review'", id);
-        if (updated == 0) return repository.existsById(id) ? ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "The case is no longer pending review.")) : ResponseEntity.notFound().build();
+            : jdbc.update("update cases set status = case when client_id is null then 'REJECTED' else 'Open-Need Info' end, assigned_username = case when client_id is null then assigned_username else original_assigned_username end, workbasket = null where id = ? and status = 'Pending Review' and (client_id is null or exists (select 1 from app_users u where u.username = original_assigned_username))", id);
+        if (updated == 0) return repository.existsById(id) ? ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "The case is no longer pending review or its original assignee is unavailable.")) : ResponseEntity.notFound().build();
         jdbc.update("insert into case_review(case_id, decision, return_reasons, comments, reviewed_by) values (?, ?, cast(? as jsonb), ?, ?)", id, input.decision(), new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(reasons.stream().map(String::trim).toList()), comments, auth.getName());
         return ResponseEntity.of(repository.findById(id));
     }

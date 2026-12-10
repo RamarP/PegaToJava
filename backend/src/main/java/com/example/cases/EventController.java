@@ -28,13 +28,13 @@ public class EventController {
         String identity = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(("event-client:" + clientId).getBytes(StandardCharsets.UTF_8)));
         jdbc.queryForObject("select set_config('app.audit_actor', 'System: API event', true)", String.class);
         var results = jdbc.queryForList("""
-            insert into cases (case_uuid, identity_key, client_id, first_name, last_name, dob, created_at, status, assigned_username, event_payload, cbc_number)
-            values (?, ?, ?, ?, ?, null, now(), 'Open-Draft', ?, cast(? as jsonb), nextval('cbc_case_number_seq'))
+            insert into cases (case_uuid, identity_key, client_id, first_name, last_name, dob, created_at, status, assigned_username, original_assigned_username, event_payload, cbc_number)
+            values (?, ?, ?, ?, ?, null, now(), 'Open-Draft', ?, ?, cast(? as jsonb), nextval('cbc_case_number_seq'))
             on conflict (identity_key) do update set first_name = excluded.first_name, last_name = excluded.last_name,
                 assigned_username = excluded.assigned_username, event_payload = excluded.event_payload
-            where cases.status in ('NEW', 'Open-Draft', 'Pending Review')
+            where cases.status in ('NEW', 'Open-Draft', 'Pending Review', 'Open-Need Info')
             returning case_uuid, client_id, assigned_username, status, 'CBC-' || cbc_number as case_number
-            """, UUID.randomUUID(), identity, clientId, first, last, assigned, mapper.writeValueAsString(event));
+            """, UUID.randomUUID(), identity, clientId, first, last, assigned, assigned, mapper.writeValueAsString(event));
         if (results.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "This case is already finalized and cannot be changed.");
         return ResponseEntity.ok(results.get(0));
     }
