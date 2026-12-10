@@ -74,3 +74,16 @@ th{background:#f6f8fb;color:#576c84;font-size:11px;letter-spacing:.07em}td{color
 .auth-main{margin:10vh auto!important;max-width:460px!important}.auth-card{border-radius:16px;padding:36px}.auth-card h1{color:#152f50;letter-spacing:-.035em}.auth-card input,.user-card input,.user-card select{border-color:#cbd8e7}.user-card form{gap:18px}.notice{border:1px solid #cbdcf4;color:#25466f}
 @media(max-width:1000px){.primary-nav{gap:12px}.nav-brand{width:100%;padding:16px 0 0}.primary-nav .nav-tab{padding:13px 4px 14px}.nav-account{padding-bottom:8px}.case-workspace{grid-template-columns:1fr}}
 @media(max-width:600px){body>#root>main{padding:0 16px 40px}.primary-nav{margin:0 -16px 24px;padding:0 16px}.primary-nav .nav-tab{font-size:12px}.nav-account{margin-left:0}.actions{width:100%;flex-wrap:wrap}main>header h1{font-size:26px}th,td{padding:13px 16px}.section-head{padding:17px 18px}.case-hero{padding:20px}.pagination{justify-content:center;gap:10px}.pagination button{padding:9px 12px}}
+
+/* Contrast and keyboard visibility */
+:root{color:#14263d}
+main>header p,.auth-card p,.user-card p,.nav-account,.case-history>p,.case-history li p,.history-empty,.case-utilities p,.attachment-list span,.case-hero p:last-child,.stage-heading span{color:#465b73}
+.eyebrow,.case-hero .eyebrow{color:#38577e}.case-summary dt,.case-info-grid dt,.user-view dt,.details dt{color:#4b5f76}.case-breadcrumb{color:#53677e}
+th{color:#40546a}.section-head span{color:#40556c}.case-stage{color:#445b75}.case-stage.completed{color:#365889}.case-stage.current{color:#173e7c}.case-tabs button{color:#455c76}.case-tabs button.active{color:#214b90}.case-status,.status{color:#234c82}.case-status-approved{color:#125f3b}.case-status-unapproved,.case-status-rejected{color:#8a2f1a}.case-instruction.finalized{color:#34574a}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #154eae;outline-offset:3px}
+.case-back:not(:disabled):hover,.user-row-link:not(:disabled):hover,.assistant-remove:not(:disabled):hover,.case-tabs button:not(:disabled):hover,.nav-tools-menu button:not(:disabled):hover{background:#e6eef9;color:#173f7d}
+.case-back,.user-row-link,.assistant-remove{color:#244d91}.case-back:hover,.user-row-link:hover{text-decoration:underline}input::placeholder,textarea::placeholder{color:#56697e;opacity:1}
+@media (prefers-contrast:more){button,select,input,textarea,.attachment-drop{border:2px solid currentColor}.case-stage,.status,.case-status{border:1px solid currentColor}}
+.skip-link{position:absolute;left:16px;top:8px;z-index:1000;padding:10px 14px;background:#fff;color:#123c78;border:2px solid #154eae;border-radius:6px;transform:translateY(-160%)}.skip-link:focus{transform:translateY(0)}#main-content:focus,#case-title:focus{outline:3px solid #154eae;outline-offset:4px}html{scroll-padding-top:24px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+.nav-brand{display:inline-flex;align-items:center;gap:10px}.bank-mark{display:block;width:34px;height:34px;padding:5px;flex:none;border-radius:8px;background:#173e75;color:#fff}

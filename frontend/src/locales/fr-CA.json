@@ -193,5 +193,9 @@
   "Assign to me": "Me l’attribuer",
   "Case assigned to you.": "Le dossier vous a été attribué.",
   "Unable to assign case.": "Impossible d’attribuer le dossier.",
-  "This KYC case is no longer available for assignment.": "Ce dossier KYC ne peut plus être attribué."
+  "This KYC case is no longer available for assignment.": "Ce dossier KYC ne peut plus être attribué.",
+  "Skip to main content": "Passer au contenu principal",
+  "Main navigation": "Navigation principale",
+  "Open case": "Ouvrir le dossier",
+  "Case tools": "Outils du dossier"
 }
