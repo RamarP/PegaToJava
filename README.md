@@ -6,8 +6,15 @@ Spring Boot reads `~/Documents/Test.csv` at startup and every five minutes. Reac
 
 1. Start your local PostgreSQL server. pgAdmin is the management client, not the database server. In pgAdmin create a database named `case_import` and ensure your PostgreSQL user can create tables in its public schema.
 2. Install Java 17+, Maven 3.6.3+, and Node.js 20+. Set `DB_USER` and `DB_PASSWORD` to your PostgreSQL credentials; optionally set `DB_URL` if your server or database differs from `jdbc:postgresql://localhost:5432/case_import`.
-3. Run `cd backend && mvn spring-boot:run`.
-4. In another terminal run `cd frontend && npm install && npm run dev`, then open the URL Vite prints (normally http://localhost:5173).
+3. Before starting the backend, initialize the database from the project root using PostgreSQL's `psql` tool. Replace the username, host, and port if yours differ:
+
+   ```sh
+   psql -h localhost -p 5432 -U postgres -d case_import -v ON_ERROR_STOP=1 -f backend/sql/setup-database.sql
+   ```
+
+   Enter the PostgreSQL password when prompted. The script creates the required tables, columns, indexes, and triggers, and can be rerun. Stop the app and back up existing databases before running schema changes. The last, concurrent index step runs outside the schema transaction. If any step reports an error, correct it and rerun the script.
+4. Set `APP_ADMIN_USER` and `APP_ADMIN_PASSWORD` in the backend terminal to create the first app administrator (these are different from the PostgreSQL credentials). Run `cd backend && mvn spring-boot:run`.
+5. In another terminal run `cd frontend && npm install && npm run dev`, then open the URL Vite prints (normally http://localhost:5173).
 
 Example (replace the credentials with your own):
 
