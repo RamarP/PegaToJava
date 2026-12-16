@@ -106,3 +106,33 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .search-entry button { min-height: 43px; }
 .search-hint { margin: -14px 0 0; color: #526577; font-size: .9rem; }
 @media (max-width: 650px) { .case-search-form { padding: 20px; } .search-option-list { grid-template-columns: 1fr; } .search-entry { align-items: stretch; flex-direction: column; } .search-entry label { max-width: none; } }
+
+/* Portal theme inspired by Scotiabank's red and neutral visual palette. */
+:root { font-family: Arial, Helvetica, sans-serif; font-size: 16px; color: #242424; background: #f5f5f5; }
+body { background: #f5f5f5; color: #242424; }
+body > #root > main { max-width: 1440px; }
+button, input, select, textarea { font-family: inherit; }
+button { background: #c8102e; border-radius: 6px; font-size: 14px; }
+button:not(:disabled):hover { background: #a70d26; }
+.secondary { background: #fff; color: #b10e29; border-color: #b10e29; }
+.secondary:not(:disabled):hover { background: #fff2f4; border-color: #a70d26; color: #8b0920; }
+.primary-nav { border-top: 6px solid #c8102e; border-bottom-color: #dedede; }
+.nav-brand { color: #b10e29; font-size: 18px; }
+.bank-mark { background: #c8102e; }
+.primary-nav .nav-tab { color: #404040; font-size: 14px; }
+.primary-nav .nav-tab.active { color: #b10e29; border-bottom-color: #c8102e; }
+.primary-nav .nav-tab:hover { background: #fff4f5; color: #a70d26; }
+main > header h1, .case-hero h2, .search-intro h2 { color: #252525; }
+main > header h1 { font-size: 32px; }
+.eyebrow, .case-hero .eyebrow { color: #a70d26; }
+section, .case-hero, .case-summary, .case-stage-card, .case-work-card, .case-utilities > section { border-color: #dedede; }
+th { background: #f6f6f6; color: #484848; }
+td { color: #303030; }
+tbody tr:hover td { background: #fafafa; }
+.section-head span, .pagination { background: #f6f6f6; color: #505050; }
+.open-case { background: #fff; border-color: #c8102e; color: #ae0d28; }
+.open-case:not(:disabled):hover { background: #fff2f4; color: #85081e; }
+.search-option.selected { border-color: #c8102e; background: #fff5f6; box-shadow: inset 0 0 0 1px #c8102e; }
+.search-option input { accent-color: #c8102e; }
+.case-tabs button.active { color: #a70d26; border-bottom-color: #c8102e; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline-color: #9c1028; }
