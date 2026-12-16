@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .case-back:not(:disabled):hover,.user-row-link:not(:disabled):hover,.assistant-remove:not(:disabled):hover,.case-tabs button:not(:disabled):hover,.nav-tools-menu button:not(:disabled):hover{background:#e6eef9;color:#173f7d}
 .case-back,.user-row-link,.assistant-remove{color:#244d91}.case-back:hover,.user-row-link:hover{text-decoration:underline}input::placeholder,textarea::placeholder{color:#56697e;opacity:1}
 @media (prefers-contrast:more){button,select,input,textarea,.attachment-drop{border:2px solid currentColor}.case-stage,.status,.case-status{border:1px solid currentColor}}
-.skip-link{position:absolute;left:16px;top:8px;z-index:1000;padding:10px 14px;background:#fff;color:#123c78;border:2px solid #154eae;border-radius:6px;transform:translateY(-160%)}.skip-link:focus{transform:translateY(0)}#main-content:focus,#case-title:focus{outline:3px solid #154eae;outline-offset:4px}html{scroll-padding-top:24px}
+.skip-link{position:absolute;left:16px;top:8px;z-index:1000;padding:10px 14px;background:#fff;color:#123c78;border:2px solid #154eae;border-radius:6px;transform:translateY(-160%)}.skip-link:focus{transform:translateY(0)}#main-content:focus{outline:3px solid #154eae;outline-offset:4px}#case-title:focus{outline:none}html{scroll-padding-top:24px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
 .nav-brand{display:inline-flex;align-items:center;gap:10px}.bank-mark{display:block;width:34px;height:34px;padding:5px;flex:none;border-radius:8px;background:#173e75;color:#fff}
 
@@ -136,3 +136,60 @@ tbody tr:hover td { background: #fafafa; }
 .search-option input { accent-color: #c8102e; }
 .case-tabs button.active { color: #a70d26; border-bottom-color: #c8102e; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline-color: #9c1028; }
+
+.case-number-link { padding: 2px 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.case-number-link:not(:disabled):hover { background: transparent; color: #a70d26; }
+
+/* Case detail workspace */
+.case-detail-page { gap: 20px; }
+.case-breadcrumb { margin: 0; color: #696969; }
+.case-back { color: #a70d26; }
+.case-hero { position: relative; overflow: hidden; padding: 30px 32px 30px 36px; border: 1px solid #eadbdd; border-radius: 14px; background: linear-gradient(110deg, #fff 55%, #fff5f6 100%); box-shadow: 0 5px 20px rgba(66, 31, 36, .06); }
+.case-hero::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 6px; background: #c8102e; }
+.case-hero .eyebrow { color: #a70d26; letter-spacing: .1em; }
+.case-hero h2 { margin: 0 0 10px; font-size: 30px; line-height: 1.15; }
+.case-hero p:last-child { color: #555; font-size: 14px; }
+.case-status { padding: 9px 15px; letter-spacing: .03em; }
+.case-workspace { gap: 20px; }
+.case-summary, .case-stage-card, .case-work-card, .case-utilities > section { border: 1px solid #e6e2e3; border-radius: 12px; box-shadow: 0 4px 16px rgba(45, 32, 34, .05); }
+.case-summary, .case-utilities > section { padding: 22px; }
+.case-summary h3, .case-utilities h3, .case-stage-card h3, .case-work-content h3 { color: #292929; font-size: 16px; }
+.case-summary dl div { padding: 15px 0; border-color: #f0eded; }
+.case-summary dt, .case-info-grid dt { color: #686363; font-size: 11px; letter-spacing: .06em; }
+.case-summary dd, .case-info-grid dd { color: #252525; font-size: 14px; }
+.case-stage-card { padding: 22px 24px 24px; }
+.stage-heading span { padding: 5px 10px; border-radius: 20px; background: #f6f4f4; color: #555; font-weight: 600; }
+.case-stages { gap: 8px; }
+.case-stage, .case-stage:first-child, .case-stage:last-child { min-width: 0; border: 1px solid #e7e3e4; border-radius: 8px; background: #f8f7f7; color: #605a5b; padding: 13px 8px; }
+.case-stage.completed { background: #f8f3f4; color: #814653; border-color: #eadadd; }
+.case-stage.current { background: #fff0f2; color: #9f1028; border-color: #e6b8c0; }
+.stage-number { width: 24px; height: 24px; flex: none; }
+.case-instruction { padding: 15px 18px; border-left: 4px solid #c8102e; background: #fff4f5; color: #633a40; font-size: 14px; line-height: 1.5; }
+.case-instruction.finalized { border-left-color: #559577; background: #f0f7f3; color: #34574a; }
+.case-tabs { padding: 0 24px; border-color: #eee9ea; }
+.case-tabs button { padding: 17px 2px 15px; font-size: 14px; }
+.case-work-content { padding: 28px; }
+.case-info-grid { gap: 12px; margin-top: 20px; }
+.case-info-grid > div { padding: 16px; border: 1px solid #efebec; border-radius: 8px; background: #fcfbfb; }
+.case-info-grid dd { margin-top: 8px; font-weight: 600; }
+.case-utilities { gap: 16px; }
+.case-utilities > section { background: #fff; }
+.case-utilities p { color: #5e5e5e; }
+@media (max-width: 700px) { .case-hero { padding: 24px 24px 24px 28px; } .case-hero h2 { font-size: 25px; } .case-work-content { padding: 20px; } .case-info-grid { grid-template-columns: 1fr; } .case-stages { overflow-x: auto; } .case-stage { min-width: 105px; } }
+
+/* Keep case details easy to scan as the amount of information grows. */
+.case-hero { padding-top: 23px; padding-bottom: 23px; }
+.case-hero h2 { font-size: 26px; }
+.case-workspace { grid-template-columns: 210px minmax(0, 1fr) 220px; gap: 16px; }
+.case-summary, .case-utilities > section { padding: 18px; }
+.case-summary dl div { padding: 10px 0; }
+.case-stage-card { padding: 17px 20px; }
+.case-stages { margin-top: 12px; }
+.case-stage { padding: 9px 8px; }
+.case-instruction { padding: 11px 15px; }
+.case-work-content { padding: 22px; }
+.case-info-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 0 20px; margin-top: 12px; }
+.case-info-grid > div { min-width: 0; padding: 13px 0; border: 0; border-bottom: 1px solid #efebec; border-radius: 0; background: transparent; }
+.case-info-grid dd { margin-top: 6px; }
+@media (max-width: 1050px) { .case-workspace { grid-template-columns: 200px minmax(0, 1fr); } }
+@media (max-width: 700px) { .case-workspace { grid-template-columns: 1fr; } .case-work-content { padding: 18px; } .case-info-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); } }
