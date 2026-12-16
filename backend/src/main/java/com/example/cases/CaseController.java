@@ -19,6 +19,29 @@ public class CaseController {
         if (page < 0 || size < 1 || size > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size (maximum 100)");
         return repository.findByClientIdIsNull(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
     }
+    @GetMapping("/cases/search")
+    public Page<CaseRecord> searchCases(@RequestParam String field, @RequestParam String query,
+            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size) {
+        if (page < 0 || size < 1 || size > 100 || query == null || query.isBlank() || query.length() > 100)
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid search");
+        String value = query.trim();
+        if (!Set.of("caseNumber", "clientId", "firstName", "lastName", "status").contains(field))
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid search field");
+        org.springframework.data.jpa.domain.Specification<CaseRecord> spec = (root, cq, cb) -> {
+            if (field.equals("caseNumber")) {
+                String number = value.toUpperCase(Locale.ROOT);
+                if (!number.matches("(KYC|CBC)-[0-9]+")) return cb.disjunction();
+                try {
+                    long id = Long.parseLong(number.substring(4));
+                    return number.startsWith("KYC-")
+                        ? cb.and(cb.equal(root.get("id"), id), cb.isNull(root.get("cbcNumber")))
+                        : cb.equal(root.get("cbcNumber"), id);
+                } catch (NumberFormatException ex) { return cb.disjunction(); }
+            }
+            return cb.like(cb.lower(root.get(field)), "%" + value.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%", '!');
+        };
+        return repository.findAll(spec, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+    }
     @GetMapping("/worklist") public Page<CaseRecord> worklist(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size, org.springframework.security.core.Authentication auth) {
         if (page < 0 || size < 1 || size > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size (maximum 100)");
         return repository.findByAssignedUsernameAndClientIdIsNotNull(auth.getName(), PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));

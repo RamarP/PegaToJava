@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.time.Instant;
 import java.util.UUID;
 
-public interface CaseRepository extends JpaRepository<CaseRecord, Long> {
+public interface CaseRepository extends JpaRepository<CaseRecord, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<CaseRecord> {
     java.util.List<CaseRecord> findByCbcNumberIsNotNullAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByCreatedAtAscIdAsc(Instant start, Instant end);
     org.springframework.data.domain.Page<CaseRecord> findByClientIdIsNull(org.springframework.data.domain.Pageable pageable);
     org.springframework.data.domain.Page<CaseRecord> findByAssignedUsernameAndClientIdIsNotNull(String assignedUsername, org.springframework.data.domain.Pageable pageable);

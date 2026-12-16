@@ -87,3 +87,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .skip-link{position:absolute;left:16px;top:8px;z-index:1000;padding:10px 14px;background:#fff;color:#123c78;border:2px solid #154eae;border-radius:6px;transform:translateY(-160%)}.skip-link:focus{transform:translateY(0)}#main-content:focus,#case-title:focus{outline:3px solid #154eae;outline-offset:4px}html{scroll-padding-top:24px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
 .nav-brand{display:inline-flex;align-items:center;gap:10px}.bank-mark{display:block;width:34px;height:34px;padding:5px;flex:none;border-radius:8px;background:#173e75;color:#fff}
+
+/* Search */
+.case-search-form { display: grid; gap: 22px; padding: 28px; background: #fff; border: 1px solid #d6dee6; border-radius: 12px; }
+.search-intro h2 { margin: 0 0 6px; font-size: 19px; color: #152f50; }
+.search-intro p { margin: 0; color: #526577; font-size: 14px; }
+.case-search-form .search-options { border: 0; padding: 0; margin: 0; min-width: 0; }
+.search-options legend { font-weight: 700; margin-bottom: 10px; }
+.search-option-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.case-search-form .search-option { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; padding: 15px; border: 1px solid #cbd8e7; border-radius: 8px; cursor: pointer; }
+.search-option.selected { border-color: #2859a2; background: #f0f5fd; box-shadow: inset 0 0 0 1px #2859a2; }
+.search-option input { margin: 3px 0 0; accent-color: #2859a2; }
+.search-option strong, .search-option small { display: block; }
+.search-option small { margin-top: 4px; color: #526577; font-size: 12px; font-weight: 400; }
+.search-entry { display: flex; align-items: end; gap: 12px; }
+.search-entry label { display: grid; gap: 8px; font-weight: 600; flex: 1; max-width: 440px; }
+.search-entry input { box-sizing: border-box; width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid #aebed2; border-radius: 6px; font-size: 15px; }
+.search-entry button { min-height: 43px; }
+.search-hint { margin: -14px 0 0; color: #526577; font-size: .9rem; }
+@media (max-width: 650px) { .case-search-form { padding: 20px; } .search-option-list { grid-template-columns: 1fr; } .search-entry { align-items: stretch; flex-direction: column; } .search-entry label { max-width: none; } }
