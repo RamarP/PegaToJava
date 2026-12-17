@@ -1,39 +1,17 @@
-# CSV case import
+# KYC flat-file import
 
-Spring Boot reads `~/Documents/Test.csv` at startup and every five minutes. React displays the saved PostgreSQL cases and can trigger an import manually. The CSV needs headers `FirstName,LastName,DOB` and UTF-8 encoding (a BOM is supported). Rows are processed individually; valid rows are committed even if another row fails. After all rows succeed, the file moves to `~/Documents/Done` with a unique suffix so previous imports are preserved. Files with errors remain in place for correction and retry.
+The backend reads a UTF-8 pipe-delimited KYC file at startup and every five minutes. The default path is `~/Documents/Test.txt`; set `KYC_FILE_PATH` to use another path (`CSV_PATH` remains a legacy fallback). There is no column-name header. The first line must be an `H` record; subsequent lines must be `D` records with exactly 161 fields including the record identifier. The importer preserves empty fields, including trailing empty fields. It maps D fields 3, 4 and 5 to first name, last name and date of birth, respectively, and saves the complete ordered H and D fields with each imported record. The default date format is `yyyy-MM-dd`; `CSV_DATE_FORMAT` accepts a Java date pattern such as `uuuu-MM-dd`.
+
+Valid D records are stored in PostgreSQL as unassigned KYC records. A case is created when a user assigns a record to a Mutual Fund Representative. Invalid lines are reported and left in place for correction; valid lines are committed individually. If every line succeeds, the file is moved to a sibling `Done` folder with a unique suffix. A subsequent file may create new records for the same person. Retries identify each record using the file identity and line number, so preserve line positions while correcting an unarchived file. Write a complete file to a temporary path and rename it into place to prevent reading a partial file. The file metadata is preserved as supplied, without interpreting or validating the meaning of individual H fields.
 
 ## Setup
 
-1. Start your local PostgreSQL server. pgAdmin is the management client, not the database server. In pgAdmin create a database named `case_import` and ensure your PostgreSQL user can create tables in its public schema.
-2. Install Java 17+, Maven 3.6.3+, and Node.js 20+. Set `DB_USER` and `DB_PASSWORD` to your PostgreSQL credentials; optionally set `DB_URL` if your server or database differs from `jdbc:postgresql://localhost:5432/case_import`.
-3. Before starting the backend, initialize the database from the project root using PostgreSQL's `psql` tool. Replace the username, host, and port if yours differ:
+1. Start PostgreSQL and create the `case_import` database. Set `DB_USER`, `DB_PASSWORD`, and optionally `DB_URL`.
+2. Back up existing data and run `psql -h localhost -p 5432 -U postgres -d case_import -v ON_ERROR_STOP=1 -f backend/sql/setup-database.sql` from the project root. For an existing installation that already has the KYC record table, apply [the flat-file migration](backend/sql/add-kyc-flat-file-fields.sql).
+3. Set `APP_ADMIN_USER` and `APP_ADMIN_PASSWORD` for the first backend startup, then run `cd backend && mvn spring-boot:run`.
+4. Run `cd frontend && npm install && npm run dev`, then open the printed URL.
 
-   ```sh
-   psql -h localhost -p 5432 -U postgres -d case_import -v ON_ERROR_STOP=1 -f backend/sql/setup-database.sql
-   ```
-
-   Enter the PostgreSQL password when prompted. The script creates the required tables, columns, indexes, and triggers, and can be rerun. Stop the app and back up existing databases before running schema changes. The last, concurrent index step runs outside the schema transaction. If any step reports an error, correct it and rerun the script.
-4. Set `APP_ADMIN_USER` and `APP_ADMIN_PASSWORD` in the backend terminal to create the first app administrator (these are different from the PostgreSQL credentials). Run `cd backend && mvn spring-boot:run`.
-5. In another terminal run `cd frontend && npm install && npm run dev`, then open the URL Vite prints (normally http://localhost:5173).
-
-Example (replace the credentials with your own):
-
-```sh
-export DB_USER=postgres
-export DB_PASSWORD='your-password'
-cd backend
-mvn spring-boot:run
-```
-
-Optional environment variables: `CSV_PATH` changes the monitored file path (its sibling `Done` folder receives completed files), `CSV_POLL_MS` changes the scan interval, and `CSV_DATE_FORMAT` changes the Java date pattern. The default `MM/dd/uuuu` interprets `10/01/1990` as October 1, 1990. Set `CSV_DATE_FORMAT=dd/MM/uuuu` before starting the backend if it means 10 January instead. Dates are stored as SQL dates and displayed in ISO format.
-
-## Duplicate rule
-
-For this example, a normalized (trimmed, Unicode-normalized, case-insensitive) first name, last name, and date of birth identify a unique case. A PostgreSQL unique constraint enforces this across repeated imports and concurrent requests. Matching rows update an existing NEW case while retaining its UUID and creation time. Approved and unapproved cases are final and cannot be changed; matching CSV rows are reported as errors. Each new case receives a separate UUID. This is a provisional rule: different people can share a name and birth date, and spelling changes can create another case. Replace it with a stable source reference if one becomes available. The internal numeric ID is also database-generated.
-
-The scheduled job logs invalid records; the manual import displays row errors in the UI. Replacing a file while it is being read can expose incomplete data: write a temporary file and rename it to `Test.csv` when complete. The app uses session-based login and stores password hashes. It is a local prototype; production deployment requires HTTPS, account recovery, password changes, rate limiting, and appropriate access controls.
-
-If you ran an earlier version and already have a `cases` table, stop the backend and run [backend/sql/add-case-uuid.sql](backend/sql/add-case-uuid.sql) in pgAdmin against `case_import` before restarting. This assigns a UUID to each existing case. New installations do not need this migration.
+The backend supports `CSV_POLL_MS` to change the polling interval. Import errors are shown for manual imports and logged for scheduled imports.
 
 ## Login and users
 
@@ -98,3 +76,7 @@ Browser sessions use HttpOnly, SameSite=Lax cookies and a 30-minute inactivity t
 Attachment scanning requires a running ClamAV `clamd` service with current signatures and TCP INSTREAM enabled (defaults to `127.0.0.1:3310`; configure `CLAMAV_HOST`, `CLAMAV_PORT`, and `CLAMAV_TIMEOUT_MS` as needed). Set clamd StreamMaxLength to at least 10 MB, keep its signature database current using freshclam, and use a private trusted network: clamd TCP is not encrypted or authenticated. The application rejects uploads while the scanner is unreachable or returns an error. Scanning reduces risk but cannot guarantee a file is safe.
 
 Unassigned NEW KYC cases can be assigned to the signed-in user with **Assign to me** in case details. Assignment is atomic; once assigned, only that user can perform case actions.
+
+## KYC record assignment
+
+Run [the KYC record migration](backend/sql/add-kyc-import-records.sql) on an existing database before starting this version. Imported records await assignment under **KYC records**. Select up to 50 records on a page and assign them to a Mutual Fund Representative to create cases in their worklist. Create representative users in user administration first. Batch assignment is atomic. The assignment and case creation occur in one transaction. Existing KYC cases remain unchanged. A subsequent file creates new records even when names and dates of birth match earlier records.

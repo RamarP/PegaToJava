@@ -39,6 +39,8 @@ CREATE TABLE IF NOT EXISTS cases (
 \ir add-attachment-base64-files.sql
 \ir add-case-pulse.sql
 \ir add-case-email-outbox.sql
+\ir add-kyc-import-records.sql
+\ir add-kyc-flat-file-fields.sql
 COMMIT;
 -- The optional SLA index is concurrent and therefore must be outside a transaction.
 \ir add-case-sla-index.sql

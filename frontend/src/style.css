@@ -193,3 +193,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .case-info-grid dd { margin-top: 6px; }
 @media (max-width: 1050px) { .case-workspace { grid-template-columns: 200px minmax(0, 1fr); } }
 @media (max-width: 700px) { .case-workspace { grid-template-columns: 1fr; } .case-work-content { padding: 18px; } .case-info-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); } }
+
+.kyc-help { margin: 0; padding: 0 24px 16px; color: #555; }
+.kyc-help + .kyc-help { padding-top: 0; }
+.kyc-toolbar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:18px 24px; }
+.kyc-toolbar label { display:flex; align-items:center; gap:8px; font-weight:600; }
+.kyc-toolbar span { color:#555; font-size:14px; }
+.kyc-toolbar button { margin-left:auto; }
+.kyc-dialog { width:min(440px, calc(100% - 32px)); border:1px solid #ddd; border-radius:12px; padding:26px; color:#242424; }
+.kyc-dialog::backdrop { background:rgba(0,0,0,.48); }
+.kyc-dialog form { display:grid; gap:12px; }
+.kyc-dialog h2, .kyc-dialog p { margin:0; }
+.kyc-dialog label { font-weight:600; }
+.kyc-dialog select { padding:11px; border:1px solid #aebed2; border-radius:6px; font:inherit; width:100%; }
+.kyc-dialog-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:12px; }

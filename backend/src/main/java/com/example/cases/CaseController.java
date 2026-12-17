@@ -44,7 +44,7 @@ public class CaseController {
     }
     @GetMapping("/worklist") public Page<CaseRecord> worklist(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size, org.springframework.security.core.Authentication auth) {
         if (page < 0 || size < 1 || size > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size (maximum 100)");
-        return repository.findByAssignedUsernameAndClientIdIsNotNull(auth.getName(), PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
+        return repository.findByAssignedUsername(auth.getName(), PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")));
     }
     @GetMapping("/team-worklist") public Page<CaseRecord> teamWorklist(@RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="50") int size, org.springframework.security.core.Authentication auth) {
         if (page < 0 || size < 1 || size > 100) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page or size (maximum 100)");
@@ -146,6 +146,6 @@ public class CaseController {
     }
     @PostMapping("/imports") public ImportService.Result importCsv(org.springframework.security.core.Authentication auth) throws IOException { return importer.importFile(auth.getName()); }
     @ExceptionHandler(IOException.class) public ResponseEntity<Map<String,String>> ioError(IOException e) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Could not read CSV: " + e.getMessage()));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Could not read KYC file: " + e.getMessage()));
     }
 }
