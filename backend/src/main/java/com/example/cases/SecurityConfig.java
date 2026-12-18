@@ -66,7 +66,7 @@ public class SecurityConfig {
             }
         };
         return http.addFilterAfter(refreshAccount, org.springframework.security.web.context.SecurityContextHolderFilter.class).authorizeHttpRequests(auth -> auth.requestMatchers("/api/csrf", "/api/login").permitAll()
-                .requestMatchers("/api/users/**").hasRole("ADMIN").anyRequest().authenticated())
+                .requestMatchers("/api/users/**").hasRole("ADMIN").requestMatchers("/api/kyc-records", "/api/kyc-records/**").hasAnyRole("REGIONAL_DIRECTOR", "ADMIN").anyRequest().authenticated())
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .formLogin(form -> form.loginProcessingUrl("/api/login")
                 .successHandler((req, res, auth) -> res.setStatus(204))

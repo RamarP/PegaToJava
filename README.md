@@ -59,7 +59,7 @@ export SMTP_PASSWORD=your-smtp-password
 
 Use the SMTP provider's actual settings and credentials. `SMTP_AUTH` and `SMTP_STARTTLS` default to `true`. Set `CASE_EMAIL_POLL_MS` to change the default 30-second retry interval. Email delivery is disabled by default. After the migration is installed, new CBC and KYC cases are queued; existing cases and updates are not. Each email contains the case number, without names or other personal details. The queue is processed only while the backend is running, one message per polling interval. Failed sends remain queued and retry; an outage after SMTP accepts a message but before its status is saved can cause a duplicate. Installing the migration while email is disabled still queues new cases for delivery when enabled. Protect SMTP credentials and the mail transport.
 
-Mutual Fund Representatives require an RD or BCO classification when created or edited. RD representatives have one or more regions; BCO representatives have one or more transits. Existing representatives can be assigned these details in user administration. Run [the representative coverage migration](backend/sql/add-representative-coverage.sql) on each database before starting this version.
+Mutual Fund Representatives are classified as FP or FA. FP representatives select a region from those onboarded in User onboarding.
 
 Run [the Compliance Approval workbasket migration](backend/sql/add-compliance-workbasket.sql) before starting this version. Compliance Officers can use Get Next Work to open the oldest Pending-Deficiency case in the Compliance Approval workbasket. Get Next Work atomically assigns the case to the officer and removes it from the workbasket. Only the assigned user can perform case actions; other signed-in users can view the case. Team transfers are disabled under this rule.
 
@@ -79,4 +79,20 @@ Unassigned NEW KYC cases can be assigned to the signed-in user with **Assign to 
 
 ## KYC record assignment
 
-Run [the KYC record migration](backend/sql/add-kyc-import-records.sql) on an existing database before starting this version. Imported records await assignment under **KYC records**. Select up to 50 records on a page and assign them to a Mutual Fund Representative to create cases in their worklist. Create representative users in user administration first. Batch assignment is atomic. The assignment and case creation occur in one transaction. Existing KYC cases remain unchanged. A subsequent file creates new records even when names and dates of birth match earlier records.
+Run [the KYC record migration](backend/sql/add-kyc-import-records.sql) on an existing database before starting this version. Imported records await assignment under **KYC**, available to Regional Managers/Branch Managers and Administrators. Select up to 50 records on a page and assign them to a Mutual Fund Representative to create cases in their worklist. Create representative users in user administration first. Batch assignment is atomic. The assignment and case creation occur in one transaction. Existing KYC cases remain unchanged. A subsequent file creates new records even when names and dates of birth match earlier records.
+
+## User contact and MFR details
+
+Run [the user contact migration](backend/sql/add-user-contact-and-mfr.sql) and [the region catalogue migration](backend/sql/add-mfr-regions.sql), and [the FA transit migration](backend/sql/add-mfr-transit.sql), and [the FP user regions migration](backend/sql/add-mfr-user-regions.sql) before starting this version on an existing database. User onboarding and administration allow an email address for any user. Mutual Fund Representatives are marked FP or FA and can be given an MFR code. Administrators can onboard region names in User onboarding; FP users select one of those regions; FA users enter a transit. Existing RD/BCO coverage remains stored but is no longer used in the forms; existing representatives need an FP/FA selection when edited. Admin assistant selections remain available.
+
+Administrators can link an Admin Assistant to multiple FP-classified Mutual Fund Representatives during onboarding or editing. The selector shows the representative username and MFR code when available; these are the same links maintained from the representative profile.
+
+Regional Manager/Branch Manager users have an RM or BCO classification: RM users have one or more regions, and BCO users have one or more transits. Run [the manager coverage migration](backend/sql/add-manager-coverage.sql) on existing databases. Existing accounts need a classification when edited.
+
+For each BCO transit, administrators can record whether the manager should receive SOC cases. Run [the SOC preference migration](backend/sql/add-manager-soc-preference.sql) on existing databases. This stores the preference; SOC case routing is not yet implemented.
+
+## User administration audit
+
+Run [the user administration audit migration](backend/sql/add-user-administration-audit.sql) before starting this version. Administrators can use Tools → Audit to see who created, updated, or deleted users, when, and the corresponding user details or changes. Passwords and hashes are not recorded; a password update is indicated without its value. Audit records start when this migration and application version are installed and remain after a user is deleted. The audit uses the same database and is not a tamper-proof or independently retained compliance log.
+
+Admin Assistants may have one or more regions, recorded in the existing manager coverage table, alongside their Financial Planner assignments.

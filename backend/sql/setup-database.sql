@@ -26,6 +26,13 @@ CREATE TABLE IF NOT EXISTS cases (
 \ir add-reporting-manager.sql
 \ir add-representative-assistants.sql
 \ir add-representative-coverage.sql
+\ir add-user-contact-and-mfr.sql
+\ir add-mfr-regions.sql
+\ir add-mfr-transit.sql
+\ir add-mfr-user-regions.sql
+\ir add-manager-coverage.sql
+\ir add-manager-soc-preference.sql
+\ir add-user-administration-audit.sql
 \ir add-case-uuid.sql
 \ir add-case-status.sql
 \ir add-event-fields.sql
@@ -33,6 +40,7 @@ CREATE TABLE IF NOT EXISTS cases (
 \ir add-case-audit.sql
 \ir add-case-review.sql
 \ir add-compliance-workbasket.sql
+\ir add-compliance-reviewer.sql
 \ir add-original-case-assignee.sql
 \ir rename-returned-case-status.sql
 \ir add-case-attachments.sql
